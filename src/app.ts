@@ -11,14 +11,7 @@ import { logger } from './core/logger';
 import swaggerUi from 'swagger-ui-express';
 import { specs } from './core/swagger';
 
-import authRoutes from './modules/auth/auth.routes';
-import categoryRoutes from './modules/category/category.routes';
-import productRoutes from './modules/product/product.routes';
-import cartRoutes from './modules/cart/cart.routes';
-import orderRoutes from './modules/order/order.routes';
-import couponRoutes from './modules/coupon/coupon.routes';
-import paymentRoutes from './modules/payment/payment.routes';
-import reviewRoutes from './modules/review/review.routes';
+import routes from './routes/routes';
 
 const app = express();
 
@@ -63,14 +56,7 @@ app.get('/health', (_req, res) => {
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
 // Routes
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/categories', categoryRoutes);
-app.use('/api/v1/products', productRoutes);
-app.use('/api/v1/cart', cartRoutes);
-app.use('/api/v1/orders', orderRoutes);
-app.use('/api/v1/coupons', couponRoutes);
-app.use('/api/v1/payments', paymentRoutes);
-app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1', routes);
 
 // Global Error Handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

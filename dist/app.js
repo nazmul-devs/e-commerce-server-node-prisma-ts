@@ -15,14 +15,7 @@ const config_1 = require("./core/config");
 const logger_1 = require("./core/logger");
 const swagger_ui_express_1 = __importDefault(require("swagger-ui-express"));
 const swagger_1 = require("./core/swagger");
-const auth_routes_1 = __importDefault(require("./modules/auth/auth.routes"));
-const category_routes_1 = __importDefault(require("./modules/category/category.routes"));
-const product_routes_1 = __importDefault(require("./modules/product/product.routes"));
-const cart_routes_1 = __importDefault(require("./modules/cart/cart.routes"));
-const order_routes_1 = __importDefault(require("./modules/order/order.routes"));
-const coupon_routes_1 = __importDefault(require("./modules/coupon/coupon.routes"));
-const payment_routes_1 = __importDefault(require("./modules/payment/payment.routes"));
-const review_routes_1 = __importDefault(require("./modules/review/review.routes"));
+const routes_1 = __importDefault(require("./routes/routes"));
 const app = (0, express_1.default)();
 // Global Middlewares
 // Set security HTTP headers
@@ -55,14 +48,7 @@ app.get('/health', (_req, res) => {
 // Swagger Docs configuration
 app.use('/api-docs', swagger_ui_express_1.default.serve, swagger_ui_express_1.default.setup(swagger_1.specs));
 // Routes
-app.use('/api/v1/auth', auth_routes_1.default);
-app.use('/api/v1/categories', category_routes_1.default);
-app.use('/api/v1/products', product_routes_1.default);
-app.use('/api/v1/cart', cart_routes_1.default);
-app.use('/api/v1/orders', order_routes_1.default);
-app.use('/api/v1/coupons', coupon_routes_1.default);
-app.use('/api/v1/payments', payment_routes_1.default);
-app.use('/api/v1/reviews', review_routes_1.default);
+app.use('/api/v1', routes_1.default);
 // Global Error Handler
 app.use((err, _req, res, _next) => {
     logger_1.logger.error(err.message);

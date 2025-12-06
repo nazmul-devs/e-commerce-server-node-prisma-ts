@@ -1,0 +1,24 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const auth_routes_1 = __importDefault(require("../modules/auth/auth.routes"));
+const category_routes_1 = __importDefault(require("../modules/category/category.routes"));
+const product_routes_1 = __importDefault(require("../modules/product/product.routes"));
+const cart_routes_1 = __importDefault(require("../modules/cart/cart.routes"));
+const order_routes_1 = __importDefault(require("../modules/order/order.routes"));
+const coupon_routes_1 = __importDefault(require("../modules/coupon/coupon.routes"));
+const payment_routes_1 = __importDefault(require("../modules/payment/payment.routes"));
+const review_routes_1 = __importDefault(require("../modules/review/review.routes"));
+const router = (0, express_1.Router)();
+router.use('/auth', auth_routes_1.default);
+router.use('/categories', category_routes_1.default);
+router.use('/products', product_routes_1.default);
+router.use('/cart', cart_routes_1.default);
+router.use('/orders', order_routes_1.default);
+router.use('/coupons', coupon_routes_1.default);
+router.use('/payments', payment_routes_1.default);
+router.use('/reviews', review_routes_1.default);
+exports.default = router;
