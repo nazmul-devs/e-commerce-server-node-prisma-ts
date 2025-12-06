@@ -13,6 +13,8 @@ const hpp_1 = __importDefault(require("hpp"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const config_1 = require("./core/config");
 const logger_1 = require("./core/logger");
+const swagger_ui_express_1 = __importDefault(require("swagger-ui-express"));
+const swagger_1 = require("./core/swagger");
 const auth_routes_1 = __importDefault(require("./modules/auth/auth.routes"));
 const category_routes_1 = __importDefault(require("./modules/category/category.routes"));
 const product_routes_1 = __importDefault(require("./modules/product/product.routes"));
@@ -50,6 +52,8 @@ app.use((0, cors_1.default)());
 app.get('/health', (_req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+// Swagger Docs configuration
+app.use('/api-docs', swagger_ui_express_1.default.serve, swagger_ui_express_1.default.setup(swagger_1.specs));
 // Routes
 app.use('/api/v1/auth', auth_routes_1.default);
 app.use('/api/v1/categories', category_routes_1.default);

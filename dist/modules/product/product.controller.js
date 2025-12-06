@@ -32,27 +32,55 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteProduct = exports.updateProduct = exports.getProduct = exports.getProducts = exports.createProduct = void 0;
 const catchAsync_1 = require("../../core/utils/catchAsync");
 const productService = __importStar(require("./product.service"));
+const redis_1 = __importDefault(require("../../core/redis"));
+const CACHE_TTL = 300; // 5 minutes
 exports.createProduct = (0, catchAsync_1.catchAsync)(async (req, res) => {
     const product = await productService.createProduct(req.body);
+    await redis_1.default.del('products:all'); // Invalidate list cache
     res.status(201).json({ success: true, data: product });
 });
 exports.getProducts = (0, catchAsync_1.catchAsync)(async (req, res) => {
+    const cacheKey = `products:all:${JSON.stringify(req.query)}`;
+    // Try fetch from cache
+    const cachedData = await redis_1.default.get(cacheKey);
+    if (cachedData) {
+        return res.status(200).json({ success: true, data: JSON.parse(cachedData), source: 'cache' });
+    }
     const products = await productService.getProducts(req.query);
+    // Save to cache
+    await redis_1.default.setex(cacheKey, CACHE_TTL, JSON.stringify(products));
     res.status(200).json({ success: true, data: products });
 });
 exports.getProduct = (0, catchAsync_1.catchAsync)(async (req, res) => {
-    const product = await productService.getProductById(req.params.id);
+    const { id } = req.params;
+    const cacheKey = `product:${id}`;
+    const cachedData = await redis_1.default.get(cacheKey);
+    if (cachedData) {
+        return res.status(200).json({ success: true, data: JSON.parse(cachedData), source: 'cache' });
+    }
+    const product = await productService.getProductById(id);
+    await redis_1.default.setex(cacheKey, CACHE_TTL, JSON.stringify(product));
     res.status(200).json({ success: true, data: product });
 });
 exports.updateProduct = (0, catchAsync_1.catchAsync)(async (req, res) => {
-    const product = await productService.updateProduct(req.params.id, req.body);
+    const { id } = req.params;
+    const product = await productService.updateProduct(id, req.body);
+    // Invalidate caches
+    await redis_1.default.del(`product:${id}`);
+    await redis_1.default.del('products:all'); // Simple invalidation strategy
     res.status(200).json({ success: true, data: product });
 });
 exports.deleteProduct = (0, catchAsync_1.catchAsync)(async (req, res) => {
-    await productService.deleteProduct(req.params.id);
+    const { id } = req.params;
+    await productService.deleteProduct(id);
+    await redis_1.default.del(`product:${id}`);
+    await redis_1.default.del('products:all');
     res.status(204).send();
 });

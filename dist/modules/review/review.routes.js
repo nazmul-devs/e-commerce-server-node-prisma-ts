@@ -50,8 +50,97 @@ const auth = (req, res, next) => {
 };
 const router = (0, express_1.Router)();
 router.use(auth);
+/**
+ * @swagger
+ * tags:
+ *   name: Reviews
+ *   description: Product reviews
+ */
+/**
+ * @swagger
+ * /api/v1/reviews:
+ *   get:
+ *     summary: Get reviews for a product
+ *     tags: [Reviews]
+ *     parameters:
+ *       - in: query
+ *         name: productId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: List of reviews
+ *   post:
+ *     summary: Create a review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - productId
+ *               - rating
+ *             properties:
+ *               productId:
+ *                 type: string
+ *               rating:
+ *                 type: integer
+ *               comment:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Review created
+ */
 router.post('/', (0, validate_1.validate)(review_schema_1.createReviewSchema), reviewController.createReview);
 router.get('/', reviewController.getReviews);
+/**
+ * @swagger
+ * /api/v1/reviews/{id}:
+ *   patch:
+ *     summary: Update a review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               rating:
+ *                 type: integer
+ *               comment:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Review updated
+ *   delete:
+ *     summary: Delete a review
+ *     tags: [Reviews]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Review deleted
+ */
 router.patch('/:id', (0, validate_1.validate)(review_schema_1.updateReviewSchema), reviewController.updateReview);
 router.delete('/:id', reviewController.deleteReview);
 exports.default = router;

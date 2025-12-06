@@ -8,6 +8,8 @@ import hpp from 'hpp';
 import cookieParser from 'cookie-parser';
 import { env } from './core/config';
 import { logger } from './core/logger';
+import swaggerUi from 'swagger-ui-express';
+import { specs } from './core/swagger';
 
 import authRoutes from './modules/auth/auth.routes';
 import categoryRoutes from './modules/category/category.routes';
@@ -56,6 +58,9 @@ app.use(cors());
 app.get('/health', (_req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// Swagger Docs configuration
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 
 // Routes
 app.use('/api/v1/auth', authRoutes);

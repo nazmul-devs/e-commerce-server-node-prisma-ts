@@ -53,8 +53,100 @@ const extractUser = (req, res, next) => {
 };
 const router = (0, express_1.Router)();
 router.use(extractUser);
+/**
+ * @swagger
+ * tags:
+ *   name: Orders
+ *   description: Order management
+ */
+/**
+ * @swagger
+ * /api/v1/orders:
+ *   post:
+ *     summary: Create an order
+ *     tags: [Orders]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - paymentMethod
+ *             properties:
+ *               addressId:
+ *                 type: string
+ *               guestName:
+ *                 type: string
+ *               guestEmail:
+ *                 type: string
+ *               guestPhone:
+ *                 type: string
+ *               paymentMethod:
+ *                 type: string
+ *                 enum: [COD, STRIPE]
+ *     responses:
+ *       201:
+ *         description: Order created
+ *   get:
+ *     summary: Get user orders (or all if admin)
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of orders
+ */
 router.post('/', (0, validate_1.validate)(order_schema_1.createOrderSchema), orderController.createOrder);
 router.get('/', orderController.getOrders);
+/**
+ * @swagger
+ * /api/v1/orders/{id}:
+ *   get:
+ *     summary: Get order details
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Order details
+ */
 router.get('/:id', orderController.getOrder);
+/**
+ * @swagger
+ * /api/v1/orders/{id}/status:
+ *   patch:
+ *     summary: Update order status (Admin)
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED, RETURNED]
+ *     responses:
+ *       200:
+ *         description: Status updated
+ */
 router.patch('/:id/status', (0, validate_1.validate)(order_schema_1.updateOrderStatusSchema), orderController.updateOrderStatus);
 exports.default = router;
