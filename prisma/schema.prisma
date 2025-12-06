@@ -1,0 +1,277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  VENDOR
+  CUSTOMER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  products  Product[]
+  cart      Cart?
+  addresses Address[]
+  orders    Order[]
+  reviews   Review[]
+
+  @@map("users")
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  name      String
+  phone     String
+  street    String
+  city      String
+  state     String?
+  zip       String
+  country   String
+  isDefault Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders    Order[]
+
+  @@map("addresses")
+}
+
+model Category {
+  id              String     @id @default(uuid())
+  name            String
+  slug            String     @unique
+  parentId        String?
+  parent          Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children        Category[] @relation("CategoryHierarchy")
+  image           String?
+  metaTitle       String?
+  metaDescription String?
+  isActive        Boolean    @default(true)
+  isDeleted       Boolean    @default(false)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  products        Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  name            String
+  slug            String   @unique
+  description     String?
+  price           Decimal
+  discountPrice   Decimal?
+  stock           Int      @default(0)
+  sku             String?  @unique
+  barcode         String?
+  
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id])
+  
+  vendorId        String?  // Nullable if admin product, or mandatory if multi-vendor
+  vendor          User?    @relation(fields: [vendorId], references: [id])
+
+  brand           String?
+  attributes      Json?    // Flexible attributes like { weight: '1kg', material: 'Cotton' }
+  
+  images          ProductImage[]
+  variants        ProductVariant[]
+  reviews         Review[]
+  cartItems       CartItem[]
+  orderItems      OrderItem[]
+
+  isActive        Boolean  @default(true)
+  isApproved      Boolean  @default(false)
+  isDeleted       Boolean  @default(false)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String  @id @default(uuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  name      String  // e.g. "Red - L"
+  sku       String? @unique
+  price     Decimal? // Override base price
+  stock     Int     @default(0)
+  attributes Json?   // Specific attributes for this variant { color: 'Red', size: 'L' }
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cartItems CartItem[]
+  orderItems OrderItem[]
+
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id        String  @id @default(uuid())
+  url       String
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  userId    String?    @unique // Nullable for guest carts (identified by ID/Session)
+  user      User?      @relation(fields: [userId], references: [id])
+  sessionId String?    @unique // For guest carts
+  items     CartItem[]
+  
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  
+  quantity  Int      @default(1)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, productId, variantId]) // Prevent duplicate rows for same item
+  @@map("cart_items")
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  orderNumber String    @unique // Human readable e.g. ORD-123456
+  
+  userId    String?
+  user      User?       @relation(fields: [userId], references: [id])
+  
+  addressId String?
+  address   Address?    @relation(fields: [addressId], references: [id])
+  
+  // Guest checkout details if no user/address relation
+  guestName   String?
+  guestEmail  String?
+  guestPhone  String?
+  shippingAddress Json? // Snapshot of address
+
+  items     OrderItem[]
+  
+  subtotal  Decimal
+  tax       Decimal     @default(0)
+  shipping  Decimal     @default(0)
+  total     Decimal
+  
+  status    OrderStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  paymentMethod String? // STRIPE, BKASH, COD
+  
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  
+  productName String // Snapshot
+  variantName String? // Snapshot
+  price       Decimal // Snapshot price at time of order
+  quantity    Int
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("order_items")
+}
+
+model Coupon {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  discountType String // PERCENTAGE, FIXED
+  discountValue Decimal
+  minPurchase Decimal @default(0)
+  expiryDate DateTime
+  isActive  Boolean  @default(true)
+  usageLimit Int     @default(100)
+  usedCount Int      @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("coupons")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  
+  rating    Int      @default(5) // 1-5
+  comment   String?
+  
+  isApproved Boolean @default(true) // Auto-approve or moderation
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("reviews")
+}
